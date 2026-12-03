@@ -6,6 +6,9 @@
     "scheme": "leadgen",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "web": {
+      "output": "static"
+    },
     "icon": "assets/icons/leadgenForeground.png",
     "plugins": [
       "expo-router",

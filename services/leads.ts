@@ -1,4 +1,4 @@
-import { insertLead, markSubmissionReceived, removeLead, selectLead, selectLeads, selectLeadCounts, submissionReceived, updateLeadRow } from "@/database/leads";
+import { insertLead, markSubmissionReceived, removeLead, selectAllLeads, selectLead, selectLeads, selectLeadCounts, submissionReceived, updateLeadRow } from "@/database/leads";
 import { Lead, LeadStatus, LeadInput } from "@/types/lead";
 import { scheduleLeadReminders, cancelLeadReminders } from "./notifications";
 import { todayNairobi } from "@/utils/date";
@@ -32,6 +32,7 @@ export async function createLead(input: LeadInput) {
 }
 
 export async function getLead(id: string) { return selectLead(id); }
+export async function getAllLeads() { return selectAllLeads(); }
 export async function getLeads(status: LeadStatus, query = "") { return selectLeads(status, query); }
 export async function getLeadCounts(query = "") { return selectLeadCounts(query); }
 

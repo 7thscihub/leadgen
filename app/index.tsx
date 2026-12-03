@@ -1,10 +1,13 @@
 import { useCallback, useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { getLeads, getLeadCounts } from "@/services/leads";
+import { getAllLeads, getLeads, getLeadCounts } from "@/services/leads";
 import { Lead, LeadStatus, FollowUpState } from "@/types/lead";
 import { followUpState } from "@/utils/date";
+import { useAuth } from "@/appwrite/AuthProvider";
+import { authErrorMessage } from "@/appwrite/auth";
+import { syncLeadsToAppwrite } from "@/appwrite/leads";
 
 const filters: Array<{ label: string; value: LeadStatus }> = [
     { label: "Pending", value: "pending" },
@@ -15,6 +18,7 @@ const filters: Array<{ label: string; value: LeadStatus }> = [
 
 export default function Home() {
     const router = useRouter();
+    const { signOut } = useAuth();
     const [status, setStatus] = useState<LeadStatus>("pending");
     const [leads, setLeads] = useState<Lead[]>([]);
     const [counts, setCounts] = useState<Record<LeadStatus, number> & { total: number }>({
@@ -26,6 +30,7 @@ export default function Home() {
     });
     const [query, setQuery] = useState("");
     const [refreshing, setRefreshing] = useState(false);
+    const [syncing, setSyncing] = useState(false);
 
     const load = useCallback(async () => {
         const [fetchedLeads, fetchedCounts] = await Promise.all([
@@ -42,8 +47,28 @@ export default function Home() {
 
     const refresh = async () => {
         setRefreshing(true);
-        await load();
-        setRefreshing(false);
+        try {
+            await load();
+        } finally {
+            setRefreshing(false);
+        }
+    };
+
+    const sync = async () => {
+        setSyncing(true);
+        try {
+            const localLeads = await getAllLeads();
+            if (localLeads.length === 0) {
+                Alert.alert("Nothing to sync", "Add some leads before syncing to Appwrite.");
+                return;
+            }
+            const count = await syncLeadsToAppwrite(localLeads);
+            Alert.alert("Sync complete", `${count} leads synced to your Appwrite account.`);
+        } catch (error) {
+            Alert.alert("Sync failed", authErrorMessage(error));
+        } finally {
+            setSyncing(false);
+        }
     };
 
     return (
@@ -56,6 +81,13 @@ export default function Home() {
                     <Text style={styles.totalBadgeText}>{counts.total}</Text>
                 </View>
             </View>
+            <Pressable
+                accessibilityRole="button"
+                style={styles.logout}
+                onPress={() => signOut().catch((error) => Alert.alert("Couldn't log out", authErrorMessage(error)))}
+            >
+                <Text style={styles.logoutText}>Log out</Text>
+            </Pressable>
         </View>
 
         <View style={styles.search}>
@@ -105,6 +137,18 @@ export default function Home() {
             renderItem={({ item }) => <LeadRow lead={item} onPress={() => router.push(`/lead/${item.id}`)} />}
         />
 
+        <Pressable
+            accessibilityRole="button"
+            disabled={syncing}
+            style={[styles.syncLink, syncing && styles.syncLinkDisabled]}
+            onPress={sync}
+        >
+            {syncing
+                ? <ActivityIndicator size="small" color="#713F12" />
+                : <Ionicons name="sync-outline" size={18} color="#713F12" />}
+            <Text style={styles.syncLinkText}>Sync</Text>
+        </Pressable>
+
         <Pressable style={styles.shareLink} onPress={() => router.push("/form")}>
             <Ionicons name="link-outline" size={18} color="#4F46E5" />
             <Text style={styles.shareLinkText}>Share link</Text>
@@ -152,6 +196,8 @@ const styles = StyleSheet.create({
         gap: 8,
         marginLeft: 15,
     },
+    logout: { paddingHorizontal: 13, paddingVertical: 9, borderRadius: 18, backgroundColor: "#E2E8F0" },
+    logoutText: { color: "#334155", fontWeight: "700", fontSize: 12 },
     title: { 
         fontSize: 25, 
         fontWeight: "600", 
@@ -276,6 +322,21 @@ const styles = StyleSheet.create({
         zIndex: 10,
     
     },
+    syncLink: {
+        position: "absolute",
+        right: 40,
+        bottom: 240,
+        height: 44,
+        borderRadius: 30,
+        paddingHorizontal: 16,
+        backgroundColor: "#FFFFE6",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        zIndex: 10,
+    },
+    syncLinkDisabled: { opacity: 0.7 },
+    syncLinkText: { color: "#713F12", fontWeight: "700", fontSize: 13 },
     shareLinkText: {
         color: "#4F46E5",
         fontWeight: "700",

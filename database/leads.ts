@@ -30,6 +30,11 @@ export async function selectLead(id: string) {
     return database.getFirstAsync<Lead>("SELECT * FROM leads WHERE id = ?", id);
 }
 
+export async function selectAllLeads() {
+    const database = await db();
+    return database.getAllAsync<Lead>("SELECT * FROM leads ORDER BY createdAt ASC");
+}
+
 export async function selectLeads(status: LeadStatus, query = "") {
     const database = await db();
     const q = `%${query.trim()}%`;

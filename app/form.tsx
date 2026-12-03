@@ -1,40 +1,52 @@
 import { useEffect, useState } from "react";
 import { Alert, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { getOrCreateFormToken, disableFormToken, regenerateFormToken } from "@/services/forms";
 
-
-const URL_KEY = "formUrl";
-
-
 export default function FormLink() {
     const [url, setUrl] = useState("");
+    const [error, setError] = useState("");
 
     useEffect(() => {
-        AsyncStorage.getItem(URL_KEY).then((cached) => cached && setUrl(cached));
-        getOrCreateFormToken().then(setUrl).catch(() => {});
+        let mounted = true;
+        getOrCreateFormToken()
+            .then((formUrl) => mounted && setUrl(formUrl))
+            .catch((reason) => mounted && setError(reason instanceof Error ? reason.message : "Could not load the form link."));
+        return () => { mounted = false; };
     }, []);
 
     const copy = async () => { 
+        if (!url) return;
         await Clipboard.setStringAsync(url); 
         Alert.alert("Copied", "Your public form link is on the clipboard."); 
     };
-    const share = () => Share.share({ message: url });
+    const share = () => { if (url) return Share.share({ message: url }); };
 
     const disable = () => Alert.alert(
         "Disable form?", "The current public link will stop accepting submissions.", [
         { text: "Cancel", style: "cancel" }, { 
             text: "Disable", style: "destructive", onPress: async () => { 
-            await disableFormToken(); setUrl(""); 
+            try {
+                await disableFormToken();
+                setUrl("");
+            } catch (reason) {
+                Alert.alert("Could not disable the link", reason instanceof Error ? reason.message : "Try again.");
+            }
         } }
     ]);
 
     const regenerate = () => Alert.alert(
         "Regenerate link?", "The old link will stop working.", [
         { text: "Cancel", style: "cancel" },
-        { text: "Regenerate", onPress: async () => setUrl(await regenerateFormToken()) }
+        { text: "Regenerate", onPress: async () => {
+            try {
+                setUrl(await regenerateFormToken());
+                setError("");
+            } catch (reason) {
+                Alert.alert("Could not regenerate the link", reason instanceof Error ? reason.message : "Try again.");
+            }
+        } }
     ]);
 
     return (
@@ -48,9 +60,10 @@ export default function FormLink() {
                     <Ionicons name="link-outline" size={22} color="#4F46E5" />
                 </View>
                 <Text style={styles.url}>{url || "Loading form link…"}</Text>
+                {error ? <Text style={styles.error}>{error}</Text> : null}
                 <View style={styles.buttons}>
-                    <Button label="Copy" onPress={copy} />
-                    <Button label="Share" onPress={share} />
+                    <Button label="Copy" onPress={copy} disabled={!url} />
+                    <Button label="Share" onPress={share} disabled={!url} />
                 </View>
             </View>
 
@@ -65,9 +78,9 @@ export default function FormLink() {
 }
 
 
-function Button({ label, onPress }: { label: string; onPress: () => void }) {
+function Button({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
     return (
-        <Pressable style={styles.button} onPress={onPress}>
+        <Pressable style={[styles.button, disabled && styles.buttonDisabled]} onPress={onPress} disabled={disabled}>
             <Text style={styles.buttonText}>{label}</Text>
         </Pressable>
     )
@@ -122,6 +135,7 @@ const styles = StyleSheet.create({
         lineHeight: 20, 
         marginTop: 14 
     },
+    error: { color: "#B91C1C", fontSize: 13, lineHeight: 19, marginTop: 10 },
     buttons: { 
         flexDirection: "row", 
         gap: 8, 
@@ -139,6 +153,7 @@ const styles = StyleSheet.create({
         color: "#fff", 
         fontWeight: "800" 
     },
+    buttonDisabled: { opacity: 0.5 },
     secondary: { 
         alignItems: "center", 
         padding: 20 

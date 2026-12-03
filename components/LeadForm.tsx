@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-    Alert,
     KeyboardAvoidingView,
     Platform,
     Pressable,
@@ -25,6 +24,11 @@ export function LeadForm({
     onSave,
     saving = false,
     exitRoute,
+    description,
+    submitLabel = "Save lead",
+    showStatus: showStatusProp,
+    showExitButton = true,
+    onComplete,
 }: {
     title: string;
     initial: FormData;
@@ -32,6 +36,11 @@ export function LeadForm({
     onSave: (data: FormData & { status?: LeadStatus }) => Promise<void>;
     saving?: boolean;
     exitRoute?: Href;
+    description?: string;
+    submitLabel?: string;
+    showStatus?: boolean;
+    showExitButton?: boolean;
+    onComplete?: () => void;
 }) {
     const router = useRouter();
 
@@ -50,6 +59,8 @@ export function LeadForm({
         apartmentName: initial?.apartmentName ?? "",
     }));
     const [currentStatus, setCurrentStatus] = useState(status);
+    const [error, setError] = useState("");
+    const showStatus = showStatusProp ?? title !== "Add lead";
 
     const [residenceType, setResidenceType] = useState<ResidenceType>(
         (initial as any)?.residency || "estate"
@@ -76,23 +87,30 @@ export function LeadForm({
 
     // Submit form
     const submit = async () => {
+        setError("");
         if (!form.phoneNumber.trim()) {
-            return Alert.alert("Phone number required");
+            setError("Phone number is required.");
+            return;
         }
 
         if (!form.dateToCall.trim()) {
-            return Alert.alert("Date to call required");
+            setError("Preferred contact date is required.");
+            return;
         }
 
         try {
             await onSave({ ...form, status: currentStatus });
+            if (onComplete) {
+                onComplete();
+                return;
+            }
             if (exitRoute) {
                 router.navigate(exitRoute);
             } else {
                 router.navigate("/");
             }
-        } catch {
-            // Stay on form if saving failed
+        } catch (reason) {
+            setError(reason instanceof Error ? reason.message : "Could not save your application.");
         }
     };
 
@@ -110,17 +128,19 @@ export function LeadForm({
             <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
                 {/* Header */}
                 <View style={styles.top}>
-                    <Text style={styles.title}>{title}</Text>
-
-                    <View style={{ width: 55 }} />
-
-                    <Pressable onPress={handleExit}>
-                        <Text style={styles.cancel}>X</Text>
-                    </Pressable>
+                    <View style={styles.heading}>
+                        <Text style={styles.title}>{title}</Text>
+                        {description ? <Text style={styles.description}>{description}</Text> : null}
+                    </View>
+                    {showExitButton && (
+                        <Pressable onPress={handleExit} accessibilityRole="button">
+                            <Text style={styles.cancel}>X</Text>
+                        </Pressable>
+                    )}
                 </View>
 
                 {/* Status */}
-                {title !== "Add lead" && (
+                {showStatus && (
                     <View style={styles.statusBox}>
                         <Text style={[styles.label, styles.statusTitle]}>Status</Text>
 
@@ -165,10 +185,12 @@ export function LeadForm({
                     onSelectResidence={selectResidence}
                 />
 
+                {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+
                 {/* Save */}
                 <Pressable disabled={saving} onPress={submit} style={[styles.save, saving && styles.saveDisabled,]}>
                     <Text style={styles.saveText}>
-                        {saving ? "Saving…" : "Save lead"}
+                        {saving ? "Submitting…" : submitLabel}
                     </Text>
                 </Pressable>
             </ScrollView>
@@ -193,10 +215,11 @@ const styles = StyleSheet.create({
 
     top: {
         flexDirection: "row",
-        alignItems: "center",
+        alignItems: "flex-start",
         justifyContent: "space-between",
         marginBottom: 20,
     },
+    heading: { flex: 1 },
 
     cancel: {
         color: "red",
@@ -213,6 +236,8 @@ const styles = StyleSheet.create({
         paddingHorizontal: 15,
         // paddingVertical: 3,
     },
+    description: { color: "#64748B", fontSize: 14, lineHeight: 20, marginTop: 6, paddingHorizontal: 15 },
+    error: { color: "#B91C1C", fontSize: 13, lineHeight: 19, marginTop: 12, paddingHorizontal: 15 },
 
     label: {
         color: "#64748B",

@@ -154,27 +154,31 @@ export function DateInput({
                     style={styles.dateInput}
                 />
 
-                <Pressable
-                    onPress={() => {
-                        setShowTimePicker(false);
-                        setShowDatePicker(!showDatePicker);
-                    }}
-                    style={styles.calendarButton}
-                >
-                    <Text style={styles.calendarIcon}>▦</Text>
-                </Pressable>
-                <Pressable
-                    onPress={() => {
-                        setShowDatePicker(false);
-                        setShowTimePicker(!showTimePicker);
-                    }}
-                    style={styles.timeButton}
-                >
-                    <Text style={styles.timeText}>{formatTime(selectedDate)}</Text>
-                </Pressable>
+                {Platform.OS !== "web" && (
+                    <>
+                        <Pressable
+                            onPress={() => {
+                                setShowTimePicker(false);
+                                setShowDatePicker(!showDatePicker);
+                            }}
+                            style={styles.calendarButton}
+                        >
+                            <Text style={styles.calendarIcon}>▦</Text>
+                        </Pressable>
+                        <Pressable
+                            onPress={() => {
+                                setShowDatePicker(false);
+                                setShowTimePicker(!showTimePicker);
+                            }}
+                            style={styles.timeButton}
+                        >
+                            <Text style={styles.timeText}>{formatTime(selectedDate)}</Text>
+                        </Pressable>
+                    </>
+                )}
             </View>
 
-            {showDatePicker && (
+            {Platform.OS !== "web" && showDatePicker && (
                 <DateTimePicker
                     value={selectedDate}
                     mode="date"
@@ -202,7 +206,7 @@ export function DateInput({
                 />
             )}
 
-            {showTimePicker && (
+            {Platform.OS !== "web" && showTimePicker && (
                 <DateTimePicker
                     value={selectedDate}
                     mode="time"

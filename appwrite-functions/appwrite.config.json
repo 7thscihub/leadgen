@@ -1,0 +1,50 @@
+{
+    "organizationId": "6aff48f2002222fd6d66",
+    "projectId": "6aff4913000383f4694e",
+    "projectName": "leadgen",
+    "endpoint": "https://fra.cloud.appwrite.io/v1",
+    "functions": [
+        {
+            "$id": "6b06fb77002618486b70",
+            "name": "leadgen-public-form",
+            "runtime": "bun-1.4",
+            "buildSpecification": "s-2vcpu-2gb",
+            "runtimeSpecification": "s-0.5vcpu-512mb",
+            "execute": [
+                "any"
+            ],
+            "schedule": "",
+            "timeout": 15,
+            "enabled": true,
+            "logging": true,
+            "entrypoint": "src/main.ts",
+            "commands": "bun install",
+            "ignore": [
+                "node_modules",
+                ".npm"
+            ],
+            "path": "leadgen-public-form",
+            "previewDomainTarget": "region",
+            "previewDomainLabel": "leadgen-public-form"
+        }
+    ],
+    "sites": [
+        {
+            "$id": "6b0bb2d00021d630619f",
+            "name": "leads-form",
+            "framework": "react",
+            "adapter": "static",
+            "buildRuntime": "node-22",
+            "installCommand": "npm install",
+            "buildCommand": "npm run build",
+            "outputDirectory": "./dist",
+            "fallbackFile": "index.html",
+            "buildSpecification": "s-2vcpu-2gb",
+            "runtimeSpecification": "s-0.5vcpu-512mb",
+            "deploymentRetention": 5,
+            "timeout": 30,
+            "logging": true,
+            "path": "sites/leads-form"
+        }
+    ]
+}

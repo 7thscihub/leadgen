@@ -16,13 +16,17 @@ EXPO_PUBLIC_FORM_FUNCTION_URL=https://<your-appwrite-function-domain>
 EXPO_PUBLIC_APPWRITE_ENDPOINT=https://cloud.appwrite.io/v1
 EXPO_PUBLIC_APPWRITE_PROJECT_ID=<your-project-id>
 EXPO_PUBLIC_APPWRITE_DATABASE_ID=<your-database-id>
-EXPO_PUBLIC_APPWRITE_LEADS_COLLECTION_ID=<your-leads-collection-id>
+EXPO_PUBLIC_APPWRITE_LEADS_TABLE_ID=<your-leads-table-id>
+EXPO_PUBLIC_WEB_APP_URL=https://<your-expo-static-site-domain>
 ```
+
+Existing deployments may also use `EXPO_PUBLIC_APPWRITE_LEADS_DATABASE_ID`
+and `EXPO_PUBLIC_APPWRITE_LEADS_TABLEID`; these are accepted as aliases.
 
 ## Architecture
 
 - `database/` — SQLite source of truth.
-- `appwrite/` — Appwrite client, email/password authentication, and lead document helpers.
+- `appwrite/` — Appwrite client, authentication, and lead upload sync.
 - `services/leads.ts` — lead CRUD and workflow rules.
 - `services/notifications.ts` — OS notification scheduling.
 - `services/forms.ts` — Appwrite public-form integration boundary.
@@ -40,13 +44,29 @@ The public URL is always based on the opaque form token, never on an agent ID or
 
 The authenticated Appwrite side also receives device registration at `POST /agent/push-device` with `{ deviceId, pushToken }`.
 
-Create the Appwrite collection with `fullName`, `PhoneNumber`, `idNumber`,
+Create an Appwrite table with `fullName`, `PhoneNumber`, `idNumber`,
 `dateToCall`, `TimeToCall` (string array), `package`, `location`,
-`apartmentName`, and `estateName` attributes. Enable document security and
-allow authenticated users to create and list documents; each new lead document
-is readable, updatable, and deletable only by its owner.
+`apartmentName`, `estateName`, `status`, `createdAt`, `updatedAt`, and `ownerId`
+columns. Enable row security and allow authenticated users to create rows. Do
+not grant broad table-level read, update, or delete access. Lead sync stores the
+authenticated user's ID in `ownerId` and sets row-level read, update, and delete
+permissions only for that user.
 
 Password reset is available through `sendPasswordResetOtp(email)` and
 `resetPasswordWithOtp(userId, otp, newPassword)` in `appwrite/auth.ts`.
 The email code is valid for 15 minutes; keep the returned `userId` while the
 user enters the code and their new password.
+
+The app provides signup, login, and password-reset screens, and requires an
+authenticated Appwrite session to access lead management. Add the Android
+package `com.leadgen.app` and iOS bundle ID `com.leadgen.app` as platforms in
+your Appwrite project.
+
+The public Wi-Fi application is available at `/apply?token=...` and does not
+require an app login. Deploy the Expo web static export (`npx expo export
+--platform web`) and set `EXPO_PUBLIC_WEB_APP_URL` to its origin before
+building. Deploy `appwrite-functions/public-leads` as an Appwrite Function and
+set `EXPO_PUBLIC_PUBLIC_FORM_FUNCTION_URL` to that function's endpoint
+(`EXPO_PUBLIC_FORM_FUNCTION_URL` is accepted as a fallback). Configure its
+server-only API key and token/leads table IDs as described in that function's
+README; allow the deployed website origin in `PUBLIC_FORM_ORIGINS`.
