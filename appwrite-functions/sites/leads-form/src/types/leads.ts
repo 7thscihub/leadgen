@@ -11,7 +11,7 @@ export type LeadData = {
     estateName?: string;
     apartmentName?: string;
     residence?: Residence;
-    userID?: string;
+    userId?: string;
 };
 
 

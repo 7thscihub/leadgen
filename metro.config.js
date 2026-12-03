@@ -6,6 +6,7 @@ const config = getDefaultConfig(__dirname);
 
 // 1. Add support for .wasm files
 config.resolver.assetExts.push('wasm');
+config.resolver.sourceExts.push('sql');
 
 // 2. Inject required isolation headers for expo-sqlite web support
 config.server = {

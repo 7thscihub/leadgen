@@ -13,6 +13,7 @@ export type FormData = Pick<
     | "idNumber"
     | "dateToCall"
     | "location"
+    | "residence"
     | "package"
     | "estateName"
     | "apartmentName"

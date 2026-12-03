@@ -49,7 +49,7 @@ function App() {
         setError(null);
 
         try {
-            const leadId = await submitLead({ ...lead, userID: getUserId() });
+            const leadId = await submitLead({ ...lead, userId: getUserId() });
             console.log("Created Lead:", leadId);
             setSubmitted(true);
         } catch (err) {

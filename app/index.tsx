@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { getAllLeads, getLeads, getLeadCounts } from "@/services/leads";
+import { getAllLeads, getLeads, getLeadCounts, synchronizeLeads } from "@/services/leads";
 import { Lead, LeadStatus, FollowUpState } from "@/types/lead";
 import { followUpState } from "@/utils/date";
 import { useAuth } from "@/appwrite/AuthProvider";
@@ -58,12 +58,14 @@ export default function Home() {
         setSyncing(true);
         try {
             const localLeads = await getAllLeads();
-            if (localLeads.length === 0) {
-                Alert.alert("Nothing to sync", "Add some leads before syncing to Appwrite.");
-                return;
-            }
-            const count = await syncLeadsToAppwrite(localLeads);
-            Alert.alert("Sync complete", `${count} leads synced to your Appwrite account.`);
+            const uploaded = localLeads.length
+                ? await syncLeadsToAppwrite(localLeads)
+                : 0;
+            const downloaded = await synchronizeLeads();
+            Alert.alert(
+                "Sync complete",
+                `${uploaded} local leads uploaded and ${downloaded} cloud leads synchronized locally.`,
+            );
         } catch (error) {
             Alert.alert("Sync failed", authErrorMessage(error));
         } finally {
@@ -300,7 +302,7 @@ const styles = StyleSheet.create({
     },
     avatarText: { color: "#4F46E5", fontWeight: "800", fontSize: 17 },
     rowMain: { flex: 1, marginLeft: 12 },
-    name: { color: "#0F172A", fontSize: 15, fontWeight: "750" },
+    name: { color: "#0F172A", fontSize: 15, fontWeight: "700" },
     phone: { color: "#64748B", fontSize: 12, marginTop: 4 },
     state: { color: "#64748B", fontSize: 11, fontWeight: "700", marginRight: 8 },
     overdue: { color: "#DC2626" },

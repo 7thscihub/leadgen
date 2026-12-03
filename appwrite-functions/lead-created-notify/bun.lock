@@ -1,9 +1,9 @@
 {
   "lockfileVersion": 2,
-  "configVersion": 0,
+  "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "leadgen-public-leads",
+      "name": "lead-created-notify",
       "dependencies": {
         "node-appwrite": "^29.0.0",
       },

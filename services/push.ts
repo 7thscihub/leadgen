@@ -3,6 +3,7 @@ import * as Device from "expo-device";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
+import { getAccount } from "@/appwrite/client";
 
 const BASE_URL = process.env.EXPO_PUBLIC_FORM_FUNCTION_URL || "";
 
@@ -28,10 +29,17 @@ export async function registerPushDevice() {
         ? Application.getAndroidId()
         : Application.applicationId || `${Device.modelName || "ios-device"}-${Device.osBuildId || "unknown"}`;
 
-    await fetch(`${BASE_URL}/agent/push-device`, {
+    const { jwt } = await getAccount().createJWT();
+    const response = await fetch(`${BASE_URL}/agent/push-device`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+            "Content-Type": "application/json",
+            "X-Appwrite-User-JWT": jwt,
+        },
         body: JSON.stringify({ deviceId, pushToken: token })
     });
+    if (!response.ok) {
+        throw new Error(`Push device registration failed (${response.status}).`);
+    }
 }
 

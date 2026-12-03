@@ -11,7 +11,7 @@ export type Lead = {
     idNumber?: string;
     package?: string;
     location?: string;
-    residency?: Residency;
+    residence?: Residency;
     estateName?: string;
     apartmentName?: string;
     submissionId?: string;
@@ -25,7 +25,8 @@ export type LeadInput = Pick<Lead,
     | "name" 
     | "idNumber"
     | "dateToCall" 
-    | "location" 
+    | "location"
+    | "residence"
     | "package" 
     | "estateName" 
     | "apartmentName"

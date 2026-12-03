@@ -95,13 +95,14 @@ export async function submitPublicLead(token: string, lead: LeadInput) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        lead: {
+        leadData: {
           name: lead.name,
           phoneNumber: lead.phoneNumber,
           idNumber: lead.idNumber,
           dateToCall: lead.dateToCall,
           package: lead.package,
           location: lead.location,
+          residence: lead.residence,
           estateName: lead.estateName,
           apartmentName: lead.apartmentName,
         },

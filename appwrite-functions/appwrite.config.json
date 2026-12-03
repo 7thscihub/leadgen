@@ -26,6 +26,28 @@
             "path": "leadgen-public-form",
             "previewDomainTarget": "region",
             "previewDomainLabel": "leadgen-public-form"
+        },
+        {
+            "$id": "lead-created-notify",
+            "name": "lead-created-notify",
+            "runtime": "bun-1.4",
+            "buildSpecification": "s-2vcpu-2gb",
+            "runtimeSpecification": "s-0.5vcpu-512mb",
+            "execute": [],
+            "events": [
+                "tablesdb.*.tables.*.rows.*.create"
+            ],
+            "schedule": "",
+            "timeout": 30,
+            "enabled": true,
+            "logging": true,
+            "entrypoint": "src/main.ts",
+            "commands": "bun install",
+            "ignore": [
+                "node_modules",
+                ".npm"
+            ],
+            "path": "lead-created-notify"
         }
     ],
     "sites": [

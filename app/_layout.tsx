@@ -1,9 +1,9 @@
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { reconcileLeadReminders } from "@/services/notifications";
 import { registerPushDevice } from "@/services/push";
-import { importPublicLead } from "@/services/leads";
+import { synchronizeLeads } from "@/services/leads";
 import * as Notifications from "expo-notifications";
 import { AuthProvider, useAuth } from "@/appwrite/AuthProvider";
 
@@ -34,26 +34,50 @@ function AuthenticatedLayout() {
 
   useEffect(() => {
     reconcileLeadReminders().catch(console.warn);
-
-    const responseSubscription =
-      Notifications.addNotificationResponseReceivedListener(async (response) => {
-        const data = response.notification.request.content.data as any;
-        if (data?.type !== "new_lead" || !data?.submissionId || !data?.phoneNumber) return;
-
-        await importPublicLead({
-          submissionId: String(data.submissionId),
-          phoneNumber: String(data.phoneNumber),
-          name: data.name ? String(data.name) : "",
-          location: data.location ? String(data.location) : "",
-          package: data.package ? String(data.package) : "",
-          estateName: data.estateName ? String(data.estateName) : "",
-          apartmentName: data.apartmentName ? String(data.apartmentName) : "",
-          dateToCall: ""
-        });
-      });
-
-    return () => responseSubscription.remove();
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+
+    const synchronizeNotificationLead = (notification: Notifications.Notification) => {
+      const data = notification.request.content.data;
+      if (data?.type !== "new_lead") return;
+      const leadId = data.leadId;
+      if (typeof leadId !== "string" || !leadId.trim()) return;
+      synchronizeLeads(leadId).catch((syncError) =>
+        console.warn("Failed to synchronize the notified lead:", syncError),
+      );
+    };
+
+    synchronizeLeads().catch((syncError) =>
+      console.warn("Failed to synchronize cloud leads:", syncError),
+    );
+
+    const receivedSubscription =
+      Notifications.addNotificationReceivedListener(synchronizeNotificationLead);
+    const responseSubscription =
+      Notifications.addNotificationResponseReceivedListener(({ notification }) =>
+        synchronizeNotificationLead(notification),
+      );
+
+    let previousAppState = AppState.currentState;
+    const appStateSubscription = AppState.addEventListener("change", (nextAppState) => {
+      const resumed =
+        previousAppState.match(/inactive|background/) && nextAppState === "active";
+      previousAppState = nextAppState;
+      if (resumed) {
+        synchronizeLeads().catch((syncError) =>
+          console.warn("Failed to synchronize cloud leads:", syncError),
+        );
+      }
+    });
+
+    return () => {
+      receivedSubscription.remove();
+      responseSubscription.remove();
+      appStateSubscription.remove();
+    };
+  }, [user]);
 
   useEffect(() => {
     if (user) registerPushDevice().catch(console.warn);

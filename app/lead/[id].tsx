@@ -162,17 +162,10 @@ const styles = StyleSheet.create({
         borderRadius: 22,
         flexDirection: "column",
         // backgroundColor: "#EEF2FF", 
-        alignItems: "start",
-        justifyContent: "start",
+        alignItems: "flex-start",
+        justifyContent: "flex-start",
         paddingHorizontal: 10,
         gap: 10
-    },
-    StatusWrapper: {
-        flexDirection: "row",
-        justifyContent: "start",
-        alignItems:  "center",
-        // width: 300,
-        textWrap: "wrap"
     },
     avatarText: { 
         fontSize: 28, 
@@ -188,7 +181,6 @@ const styles = StyleSheet.create({
         textTransform: "uppercase"
     },
     phone: { 
-        color: "#64748B", 
         marginTop: 5, 
         fontSize: 20,
         color: "white",

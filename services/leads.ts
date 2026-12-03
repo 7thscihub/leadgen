@@ -1,7 +1,16 @@
-import { insertLead, markSubmissionReceived, removeLead, selectAllLeads, selectLead, selectLeads, selectLeadCounts, submissionReceived, updateLeadRow } from "@/database/leads";
+import {
+    insertLead,
+    removeLead,
+    selectAllLeads,
+    selectLead,
+    selectLeads,
+    selectLeadCounts,
+    updateLeadRow,
+    upsertSynchronizedLead,
+} from "@/database/leads";
 import { Lead, LeadStatus, LeadInput } from "@/types/lead";
 import { scheduleLeadReminders, cancelLeadReminders } from "./notifications";
-import { todayNairobi } from "@/utils/date";
+import { getLeadFromAppwrite, getLeadsFromAppwrite } from "@/appwrite/leads";
 
 
 export async function createLead(input: LeadInput) {
@@ -18,6 +27,13 @@ export async function createLead(input: LeadInput) {
         name: input.name?.trim(),
         idNumber: idNumberTrimmed ? idNumberTrimmed : undefined,
         location: input.location?.trim(),
+        residence: input.residence ?? (
+            input.estateName?.trim()
+                ? "estate"
+                : input.apartmentName?.trim()
+                  ? "apartment"
+                  : "ownCompound"
+        ),
         package: input.package?.trim(),
         estateName: input.estateName?.trim(),
         apartmentName: input.apartmentName?.trim(),
@@ -35,6 +51,26 @@ export async function getLead(id: string) { return selectLead(id); }
 export async function getAllLeads() { return selectAllLeads(); }
 export async function getLeads(status: LeadStatus, query = "") { return selectLeads(status, query); }
 export async function getLeadCounts(query = "") { return selectLeadCounts(query); }
+
+
+export async function synchronizeLeads(leadId?: string) {
+    const cloudLeads = leadId
+        ? [await getLeadFromAppwrite(leadId)]
+        : await getLeadsFromAppwrite();
+
+    for (const lead of cloudLeads) {
+        const current = await selectLead(lead.id);
+        const remindersChanged =
+            !current ||
+            current.dateToCall !== lead.dateToCall ||
+            current.status !== lead.status;
+        await upsertSynchronizedLead(lead);
+        if (remindersChanged) await reconcileLead(lead);
+    }
+
+    return cloudLeads.length;
+}
+
 
 export async function updateLead(id: string, changes: Partial<Lead>) {
     const current = await selectLead(id);
@@ -67,11 +103,4 @@ async function reconcileLead(lead: Lead) {
     } catch (err) {
         console.warn("Failed to reconcile lead reminders:", lead.id, err);
     }
-}
-
-export async function importPublicLead(input: LeadInput & { submissionId: string }) {
-    if (await submissionReceived(input.submissionId)) return false;
-    await markSubmissionReceived(input.submissionId);
-    await createLead({ ...input, status: "pending", dateToCall: todayNairobi() });
-    return true;
 }

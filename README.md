@@ -32,6 +32,13 @@ and `EXPO_PUBLIC_APPWRITE_LEADS_TABLEID`; these are accepted as aliases.
 - `services/forms.ts` — Appwrite public-form integration boundary.
 - `app/` — UI only.
 
+## Local database migrations
+
+The SQLite schema is defined in `database/schema.ts`. Generate a migration with
+`npm run db:generate`; migrations are applied automatically when the local
+database is opened. The initial migration preserves existing `leadgen.db`
+tables and data.
+
 ## Important
 
 The public-form endpoints in `services/forms.ts` are intentionally small integration points. They expect the authenticated Appwrite side to provide:
@@ -46,11 +53,12 @@ The authenticated Appwrite side also receives device registration at `POST /agen
 
 Create an Appwrite table with `fullName`, `PhoneNumber`, `idNumber`,
 `dateToCall`, `TimeToCall` (string array), `package`, `location`,
-`apartmentName`, `estateName`, `status`, `createdAt`, `updatedAt`, and `ownerId`
-columns. Enable row security and allow authenticated users to create rows. Do
-not grant broad table-level read, update, or delete access. Lead sync stores the
-authenticated user's ID in `ownerId` and sets row-level read, update, and delete
-permissions only for that user.
+`apartmentName`, `estateName`, `status`, `createdAt`, `updatedAt`, `ownerId`,
+and `userId` columns. Enable row security and allow authenticated users to
+create rows. Do not grant broad table-level read, update, or delete access.
+Lead sync stores the authenticated user's ID in both `ownerId` and `userId`,
+and sets row-level read, update, and delete permissions only for that user.
+Create an index on `userId` so cloud synchronization can query the user's rows.
 
 Password reset is available through `sendPasswordResetOtp(email)` and
 `resetPasswordWithOtp(userId, otp, newPassword)` in `appwrite/auth.ts`.

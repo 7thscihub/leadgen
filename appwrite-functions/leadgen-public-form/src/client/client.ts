@@ -8,11 +8,23 @@ function requiredEnv(name: string) {
 }
 
 
-export function getClient(headers) {
+export function getClient() {
     return new Client()
         .setEndpoint(requiredEnv("APPWRITE_FUNCTION_API_ENDPOINT"))
         .setProject(requiredEnv("APPWRITE_FUNCTION_PROJECT_ID"))
         .setKey(requiredEnv("APPWRITE_API_KEY"));
+}
+
+export function getAuthenticatedClient(jwt: string) {
+    return new Client()
+        .setEndpoint(requiredEnv("APPWRITE_FUNCTION_API_ENDPOINT"))
+        .setProject(requiredEnv("APPWRITE_FUNCTION_PROJECT_ID"))
+        .setJWT(jwt);
+}
+
+
+export function getPushDevicesTableId() {
+    return requiredEnv("PUSH_DEVICES_TABLE_ID");
 }
 
 

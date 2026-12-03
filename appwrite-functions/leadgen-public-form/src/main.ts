@@ -1,4 +1,4 @@
-import { addLead } from "./db/db.ts";
+import { addLead, registerPushDevice } from "./db/db.ts";
 import type { Lead, FunctionContext, Request, Response } from "./types/types.ts";
 import { RequestError } from "./errors/request-errors.ts"
 import { getBody, getErrorStatus } from "./util/util.ts"
@@ -10,6 +10,28 @@ export default async ({ req, res, log, error }: FunctionContext) => {
             return res.empty()
         }
         const body = getBody(req);
+        if (req.path === "/agent/push-device") {
+            const jwt = req.headers?.["x-appwrite-user-jwt"];
+            if (!jwt) {
+                throw new RequestError("An authenticated Appwrite session is required.", 401);
+            }
+            if (
+                typeof body.deviceId !== "string" ||
+                !body.deviceId.trim() ||
+                typeof body.pushToken !== "string" ||
+                !/^(Expo|Exponent)PushToken\[[^\]]+\]$/.test(body.pushToken)
+            ) {
+                throw new RequestError("A valid device ID and Expo push token are required.");
+            }
+
+            const created = await registerPushDevice(
+                jwt,
+                body.deviceId.trim(),
+                body.pushToken,
+            );
+            return res.json({ success: true, created }, created ? 201 : 200);
+        }
+
         const leadData = body.leadData;
         if (!leadData || typeof leadData !== "object" || Array.isArray(leadData)) {
             throw new RequestError("Lead data must be a JSON object.");

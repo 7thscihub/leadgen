@@ -54,6 +54,7 @@ export function LeadForm({
                 : initial.dateToCall
             : "",
         location: initial?.location ?? "",
+        residence: initial?.residence,
         package: initial?.package ?? "",
         estateName: initial?.estateName ?? "",
         apartmentName: initial?.apartmentName ?? "",
@@ -63,7 +64,11 @@ export function LeadForm({
     const showStatus = showStatusProp ?? title !== "Add lead";
 
     const [residenceType, setResidenceType] = useState<ResidenceType>(
-        (initial as any)?.residency || "estate"
+        initial?.estateName?.trim()
+            ? "estate"
+            : initial?.apartmentName?.trim()
+              ? "apartment"
+              : "own compound"
     );
 
     // Update form fields
@@ -99,7 +104,12 @@ export function LeadForm({
         }
 
         try {
-            await onSave({ ...form, status: currentStatus });
+            const residence = form.estateName?.trim()
+                ? "estate"
+                : form.apartmentName?.trim()
+                  ? "apartment"
+                  : "ownCompound";
+            await onSave({ ...form, residence, status: currentStatus });
             if (onComplete) {
                 onComplete();
                 return;
